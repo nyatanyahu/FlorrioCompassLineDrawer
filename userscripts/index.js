@@ -74,22 +74,6 @@
     let hTransformation = undefined;
     let vTransformation = undefined;
     let compassCtx = undefined;
-    const _arc = CanvasRenderingContext2D.prototype.arc;
-
-    CanvasRenderingContext2D.prototype.arc = function(x, y, radius, start, end, ccw) {
-        if (Math.abs(radius - 639.5199584960938) < 1) {
-            if (unsafeWindow._log) console.log(x, y);
-        }
-        if (x == 0 && y == 0 && radius == 11) {
-            const transformations = this.getTransform();
-
-            hTransformation = transformations.e;
-            vTransformation = transformations.f;
-            compassCtx = this;
-        }
-
-        return _arc.call(this, x, y, radius, start, end, ccw);
-    }
 
     function getCompassAngle() {
         const cx = parseInt(hTransformation);
@@ -108,8 +92,6 @@
 
         const x0 = cx - RADIUS;
         const y0 = cy - RADIUS;
-        const x1 = cx + RADIUS;
-        const y1 = cy + RADIUS;
         const width = RADIUS * 2;
         const height = RADIUS * 2;
         const data = compassCtx.getImageData(x0, y0, width, height).data;
@@ -156,10 +138,12 @@
 /*==========================================================================================================================================================================================================*/
 
     const PLAYER_COORD_ADDRESS = 11069620; // will change every build
-    const A = 0.008443832397460938;
-    const D = 0.008443832397460938;
-    const E = 2888.44384765625;
-    const F = 44.44384765625;
+    let A = undefined;
+    let B = undefined;
+    let C = undefined;
+    let D = undefined;
+    let E = undefined;
+    let F = undefined;
     let canvasWidth = undefined;
     let canvasHeight = undefined;
     let Module = undefined;
@@ -203,7 +187,36 @@
         return screenCoords;
     }
 
-    /*==========================================================================================================================================================================================================*/
+/*==========================================================================================================================================================================================================*/
+
+    const _arc = CanvasRenderingContext2D.prototype.arc;
+
+    CanvasRenderingContext2D.prototype.arc = function(x, y, radius, start, end, ccw) {
+        // if (unsafeWindow._log) console.log(x, y, radius);
+        // first one is any major biome/ah, second one is sew (smaller map, small radius)
+        if (Math.abs(radius - 639.5199584960938) < 0.1 || Math.abs(radius - 576.9600219726562) < 0.1) {
+            const transformations = this.getTransform();
+
+            A = transformations.a;
+            B = transformations.b;
+            C = transformations.c;
+            D = transformations.d;
+            E = transformations.e;
+            F = transformations.f;
+        }
+
+        if (x == 0 && y == 0 && radius == 11) {
+            const transformations = this.getTransform();
+
+            hTransformation = transformations.e;
+            vTransformation = transformations.f;
+            compassCtx = this;
+        }
+
+        return _arc.call(this, x, y, radius, start, end, ccw);
+    }
+
+/*==========================================================================================================================================================================================================*/
 
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
