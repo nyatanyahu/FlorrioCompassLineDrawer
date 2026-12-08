@@ -10,7 +10,7 @@ A userscript for drawing lines on map based on compass direction.
 - Paste ```userscripts/index.js``` into the new userscript.
 - Reload Florr.io.
 
-## Notes
+## Notes (ignore these for now)
 
 - Florr.io frequently updates it's WebAssembly, so the ```PLAYER_COORD_ADDRESS``` pointer will need to be updated every time.
 - I'm gonna maintain this for as long as I play, but I don't see this being updated in a few years.
