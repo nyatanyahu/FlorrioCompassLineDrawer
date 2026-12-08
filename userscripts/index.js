@@ -137,7 +137,10 @@
 
 /*==========================================================================================================================================================================================================*/
 
-    const PLAYER_COORD_ADDRESS = 11069620; // will change every build
+    let foundPlayerCoordAddress = false;
+    let playerCoordAddress = undefined; // will change every build
+    let playerX = undefined;
+    let playerY = undefined;
     let A = undefined;
     let B = undefined;
     let C = undefined;
@@ -163,8 +166,8 @@
     })();
 
     function getPlayerCoordinates() {
-        const x = view.getFloat32(PLAYER_COORD_ADDRESS, true); // x
-        const y = view.getFloat32(PLAYER_COORD_ADDRESS + 4, true); // y (offset 4)
+        const x = view.getFloat32(playerCoordAddress, true); // x
+        const y = view.getFloat32(playerCoordAddress + 4, true); // y (offset 4)
         return { x: x, y: y };
     }
 
@@ -187,12 +190,30 @@
         return screenCoords;
     }
 
+    function findPlayerCoordAddress() {
+        const data = new Float32Array(HEAPU8.buffer);
+
+        for (let i = 0; i < data.length - 1; i++) {
+            if (data[i] == playerX && data[i + 1] == playerY) {
+                playerCoordAddress = i * 4; // f32 uses 4 bytes, so convert to byte addr
+                foundPlayerCoordAddress = true;
+                break;
+            }
+        }
+    }
+
 /*==========================================================================================================================================================================================================*/
 
     const _arc = CanvasRenderingContext2D.prototype.arc;
 
     CanvasRenderingContext2D.prototype.arc = function(x, y, radius, start, end, ccw) {
         // if (unsafeWindow._log) console.log(x, y, radius);
+        // pyramid defogger
+        if (x == 16384 && y == 32128 && unsafeWindow._defog == true) {
+            y /= 2;
+            radius = 25000;
+        }
+
         // first one is any major biome/ah, second one is sew (smaller map, small radius)
         if (Math.abs(radius - 639.5199584960938) < 0.1 || Math.abs(radius - 576.9600219726562) < 0.1) {
             const transformations = this.getTransform();
@@ -203,6 +224,14 @@
             D = transformations.d;
             E = transformations.e;
             F = transformations.f;
+
+            shouldCheckAddr: if ((playerX == undefined && playerY == undefined) || foundPlayerCoordAddress == false) {
+                if (Number.isInteger(x) == true || Number.isInteger(y) == true) break shouldCheckAddr;
+                playerX = x;
+                playerY = y;
+                console.log(x, y);
+                findPlayerCoordAddress();
+            }
         }
 
         if (x == 0 && y == 0 && radius == 11) {
@@ -214,6 +243,13 @@
         }
 
         return _arc.call(this, x, y, radius, start, end, ccw);
+    }
+
+    const _fillText = CanvasRenderingContext2D.prototype.fillText;
+
+    CanvasRenderingContext2D.prototype.fillText = function(text, x, y) {
+        if (text.toLowerCase().includes("glass")) console.log('found');
+        return _fillText.call(this, text, x, y);
     }
 
 /*==========================================================================================================================================================================================================*/
