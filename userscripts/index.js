@@ -24,7 +24,7 @@
     let smoothedEY = undefined;
 
     async function displayExtrapolatedLine() {
-        if (compassCtx == undefined || hTransformation == undefined || vTransformation == undefined) {
+        if (playerX == undefined || playerY == undefined || compassCtx == undefined || hTransformation == undefined || vTransformation == undefined) {
             await wait(250);
             return requestAnimationFrame(displayExtrapolatedLine);
         }
@@ -96,7 +96,6 @@
         const height = RADIUS * 2;
         const data = compassCtx.getImageData(x0, y0, width, height).data;
         const needlePixels = [];
-        let str = '';
 
         for (let i = 0; i < width; i++) {
             for (let j = 0; j < height; j++) {
@@ -110,7 +109,6 @@
                     const y = y0 + j + 0.5;
 
                     needlePixels.push({ x: x, y: y });
-                    str += `(${x}, ${y})\n`;
                 }
             }
         }
