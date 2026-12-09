@@ -24,7 +24,7 @@
     let smoothedEY = undefined;
 
     async function displayExtrapolatedLine() {
-        if (view == undefined || compassCtx == undefined || hTransformation == undefined || vTransformation == undefined) {
+        if (compassCtx == undefined || hTransformation == undefined || vTransformation == undefined) {
             await wait(250);
             return requestAnimationFrame(displayExtrapolatedLine);
         }
@@ -32,7 +32,7 @@
         updateCanvasVars();
         ctx.clearRect(0, 0, innerWidth, innerHeight);
 
-        const { screenX, screenY } = await getScreenCoords();
+        const { screenX, screenY } = getScreenCoords();
         const angle = getCompassAngle();
 
         if (isNaN(angle)) {
@@ -137,15 +137,10 @@
 
 /*==========================================================================================================================================================================================================*/
 
-    let foundPlayerCoordAddress = false;
-    let playerCoordAddress = undefined; // will change every build
     let playerX = undefined;
     let playerY = undefined;
     let canvasWidth = undefined;
     let canvasHeight = undefined;
-    let Module = undefined;
-    let HEAPU8 = undefined;
-    let view = undefined;
     let mapTransforms = {
         a: undefined,
         b: undefined,
@@ -155,18 +150,6 @@
         f: undefined
     };
 
-    (async function instantiateModule() {
-        Module = unsafeWindow.Module;
-
-        if (Module.calledRun != true) {
-            await wait(250);
-            return instantiateModule();
-        } else {
-            HEAPU8 = Module.HEAPU8;
-            view = new DataView(HEAPU8.buffer);
-        }
-    })();
-
     function convertCoordsF2S(florrX, florrY, a, b, c, d, e, f) {
         const canvasX = a * florrX + e;
         const canvasY = d * florrY + f;
@@ -175,12 +158,7 @@
         return { screenX: screenX, screenY: screenY };
     }
 
-    async function getScreenCoords() {
-        if (view == undefined) {
-            await wait(250);
-            return getScreenCoords();
-        }
-
+    function getScreenCoords() {
         const screenCoords = convertCoordsF2S(playerX, playerY, mapTransforms.a, mapTransforms.b, mapTransforms.c, mapTransforms.d, mapTransforms.e, mapTransforms.f);
         return screenCoords;
     }
