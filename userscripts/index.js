@@ -164,23 +164,26 @@
 /*==========================================================================================================================================================================================================*/
 
     const _arc = CanvasRenderingContext2D.prototype.arc;
+    const radii = [639.5199584960938, 649.760009765625, 576.9600219726562];
     let flag = false;
     let lastX = undefined;
     let lastY = undefined;
 
     CanvasRenderingContext2D.prototype.arc = function(x, y, radius, start, end, ccw) {
+        if (unsafeWindow._log) console.log(x, y, radius);
         // pyramid defogger
         if (x == 16384 && y == 32128 && unsafeWindow._defog == true) {
             y /= 2;
             radius = 25000;
         }
 
-        // first one is any major biome/ah, second one is sew (smaller map, small radius)
-        if (Math.abs(radius - 639.5199584960938) < 0.1 || Math.abs(radius - 576.9600219726562) < 0.1) {
+        // first one is any major biome, second one is ah, third one is sew
+        if (radii.some(r => Math.abs(r - radius) < 0.1)) {
             if (flag == true) {
-                flag = false;
                 playerX = lastX;
                 playerY = lastY;
+                // console.log(playerX, playerY);
+                flag = false;
             }
 
             const transformations = this.getTransform();
