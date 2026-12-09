@@ -141,17 +141,19 @@
     let playerCoordAddress = undefined; // will change every build
     let playerX = undefined;
     let playerY = undefined;
-    let A = undefined;
-    let B = undefined;
-    let C = undefined;
-    let D = undefined;
-    let E = undefined;
-    let F = undefined;
     let canvasWidth = undefined;
     let canvasHeight = undefined;
     let Module = undefined;
     let HEAPU8 = undefined;
     let view = undefined;
+    let mapTransforms = {
+        a: undefined,
+        b: undefined,
+        c: undefined,
+        d: undefined,
+        e: undefined,
+        f: undefined
+    };
 
     (async function instantiateModule() {
         Module = unsafeWindow.Module;
@@ -165,15 +167,9 @@
         }
     })();
 
-    function getPlayerCoordinates() {
-        const x = view.getFloat32(playerCoordAddress, true); // x
-        const y = view.getFloat32(playerCoordAddress + 4, true); // y (offset 4)
-        return { x: x, y: y };
-    }
-
-    function convertCoordsF2S(florrX, florrY) {
-        const canvasX = A * florrX + E;
-        const canvasY = D * florrY + F;
+    function convertCoordsF2S(florrX, florrY, a, b, c, d, e, f) {
+        const canvasX = a * florrX + e;
+        const canvasY = d * florrY + f;
         const screenX = canvasX * ((innerWidth) / canvasWidth);
         const screenY = canvasY * (innerHeight / canvasHeight);
         return { screenX: screenX, screenY: screenY };
@@ -185,29 +181,18 @@
             return getScreenCoords();
         }
 
-        const florrCoords = getPlayerCoordinates();
-        const screenCoords = convertCoordsF2S(florrCoords.x, florrCoords.y);
+        const screenCoords = convertCoordsF2S(playerX, playerY, mapTransforms.a, mapTransforms.b, mapTransforms.c, mapTransforms.d, mapTransforms.e, mapTransforms.f);
         return screenCoords;
-    }
-
-    function findPlayerCoordAddress() {
-        const data = new Float32Array(HEAPU8.buffer);
-
-        for (let i = 0; i < data.length - 1; i++) {
-            if (data[i] == playerX && data[i + 1] == playerY) {
-                playerCoordAddress = i * 4; // f32 uses 4 bytes, so convert to byte addr
-                foundPlayerCoordAddress = true;
-                break;
-            }
-        }
     }
 
 /*==========================================================================================================================================================================================================*/
 
     const _arc = CanvasRenderingContext2D.prototype.arc;
+    let flag = false;
+    let lastX = undefined;
+    let lastY = undefined;
 
     CanvasRenderingContext2D.prototype.arc = function(x, y, radius, start, end, ccw) {
-        // if (unsafeWindow._log) console.log(x, y, radius);
         // pyramid defogger
         if (x == 16384 && y == 32128 && unsafeWindow._defog == true) {
             y /= 2;
@@ -216,22 +201,22 @@
 
         // first one is any major biome/ah, second one is sew (smaller map, small radius)
         if (Math.abs(radius - 639.5199584960938) < 0.1 || Math.abs(radius - 576.9600219726562) < 0.1) {
+            if (flag == true) {
+                flag = false;
+                playerX = lastX;
+                playerY = lastY;
+            }
+
             const transformations = this.getTransform();
 
-            A = transformations.a;
-            B = transformations.b;
-            C = transformations.c;
-            D = transformations.d;
-            E = transformations.e;
-            F = transformations.f;
-
-            shouldCheckAddr: if ((playerX == undefined && playerY == undefined) || foundPlayerCoordAddress == false) {
-                if (Number.isInteger(x) == true || Number.isInteger(y) == true) break shouldCheckAddr;
-                playerX = x;
-                playerY = y;
-                console.log(x, y);
-                findPlayerCoordAddress();
-            }
+            mapTransforms.a = transformations.a;
+            mapTransforms.b = transformations.b;
+            mapTransforms.c = transformations.c;
+            mapTransforms.d = transformations.d;
+            mapTransforms.e = transformations.e;
+            mapTransforms.f = transformations.f;
+            lastX = x;
+            lastY = y;
         }
 
         if (x == 0 && y == 0 && radius == 11) {
@@ -245,12 +230,13 @@
         return _arc.call(this, x, y, radius, start, end, ccw);
     }
 
-    const _fillText = CanvasRenderingContext2D.prototype.fillText;
+    const _fill = CanvasRenderingContext2D.prototype.fill;
 
-    CanvasRenderingContext2D.prototype.fillText = function(text, x, y) {
-        if (text.toLowerCase().includes("glass")) console.log('found');
-        return _fillText.call(this, text, x, y);
-    }
+    CanvasRenderingContext2D.prototype.fill = function(...args) {
+        // #ffe763 is hex for the player dot on map
+        if (this.fillStyle === '#ffe763') flag = true;
+        return _fill.call(this, ...args);
+    };
 
 /*==========================================================================================================================================================================================================*/
 
